@@ -23,13 +23,13 @@
  * Two routes, because invoker --single-instance drops arguments
  * when an instance is already running (it only raises the
  * window; mapplauncherd lock-file mechanism):
- *  - cold start: `asteroid-browser https://example.org` — the
+ *  - cold start: `asteroid-cosmic-surf https://example.org` — the
  *    runscript forwards "$@" through invoker, the booster calls
  *    main() with those arguments, and argv[1] becomes the
  *    initial URL (overriding last-URL restore);
- *  - already running: D-Bus org.asteroid.browser
- *    /org/asteroid/browser OpenUrl(s). The runscript tries this
- *    first when given a URL, so `asteroid-browser <url>` works
+ *  - already running: D-Bus org.asteroid.cosmicsurf
+ *    /org/asteroid/cosmicsurf OpenUrl(s). The runscript tries this
+ *    first when given a URL, so `asteroid-cosmic-surf <url>` works
  *    in both cases.
  *
  * Only http/https (and about:blank) are accepted; anything else
@@ -68,7 +68,7 @@ public:
     }
 
 public slots:
-    // D-Bus: org.asteroid.browser.OpenUrl(s) -> b
+    // D-Bus: org.asteroid.cosmicsurf.OpenUrl(s) -> b
     bool OpenUrl(const QString &url)
     {
         if (!isAcceptable(url))
@@ -89,8 +89,8 @@ int main(int argc, char *argv[])
     BrowserBridge bridge;
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected()) {
-        bus.registerService(QStringLiteral("org.asteroid.browser"));
-        bus.registerObject(QStringLiteral("/org/asteroid/browser"), &bridge,
+        bus.registerService(QStringLiteral("org.asteroid.cosmicsurf"));
+        bus.registerObject(QStringLiteral("/org/asteroid/cosmicsurf"), &bridge,
                            QDBusConnection::ExportAllSlots);
     }
 

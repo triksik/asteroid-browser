@@ -245,7 +245,7 @@ Application {
             web.url = store.lastUrl
     }
 
-    // Already-running route: D-Bus org.asteroid.browser
+    // Already-running route: D-Bus org.asteroid.cosmicsurf
     // OpenUrl(s), bridged from main.cpp. Scheme validation
     // happens in C++ and again in normalize() via openUrl().
     Connections {
@@ -297,7 +297,7 @@ Application {
             }
 
             PageHeader {
-                text: qsTr("Browser")
+                text: qsTr("Cosmic Surf")
                 z: 5
             }
 
