@@ -242,6 +242,45 @@ address `TextField`; whether web-page form inputs raise the
 keyboard depends on WPE's input-method integration, unverified
 until the engine runs on a device.
 
+## Open-url entry point (2026-12-17)
+
+Anything on the watch can open a URL in the browser — the
+landing point for a future phone share-sheet/BLE profile:
+
+    asteroid-browser https://example.org
+
+    dbus-send --session --print-reply \
+        --dest=org.asteroid.browser /org/asteroid/browser \
+        org.asteroid.browser.OpenUrl string:https://example.org
+
+How it works, verified against sources/image rather than
+assumed: there is **no xdg-open** in the AsteroidOS image
+(checked the emulator nightly rootfs), and the launcher starts
+apps by name (`AppLauncher::launchApp`, QProcess::startDetached)
+without parsing desktop `Exec` arguments — so the desktop file
+declares `Exec=asteroid-browser %u` and
+`MimeType=x-scheme-handler/http;x-scheme-handler/https;` for
+correctness/future handlers, but nothing consumes them yet.
+The working routes are the runscript and D-Bus: invoker
+`--single-instance` drops arguments when an instance is already
+running (mapplauncherd lock file; it only raises the window),
+so the runscript first tries D-Bus `OpenUrl` on the running
+instance and only falls back to a cold invoker launch
+forwarding `"$@"`; the booster calls `main()` with those
+arguments and argv[1] becomes the initial URL, overriding
+last-URL restore. Only http/https (and about:blank) are
+accepted, validated in C++ and again in QML `normalize()`.
+
+Security note: local callers are trusted (same user session).
+A future phone-send path must confirm on the watch (tap a
+notification) before opening, never auto-open.
+
+For wrapper embedders: `AsteroidWebView` itself has no D-Bus
+surface; host apps that want an open-url entry point should
+register their own service and call `url = ...` / the
+navigation methods, following the browser app's
+`org.asteroid.browser` pattern in `src/main.cpp`.
+
 ## Cross-build + IPK (2026-12-17)
 
 Built with the AsteroidOS SDK

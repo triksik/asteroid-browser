@@ -8,4 +8,17 @@
 # pass-through the invoker booster is unverified.
 export QT_VIRTUALKEYBOARD_STYLE=watch
 
-exec invoker --single-instance --type=asteroid-qt6 @CMAKE_INSTALL_FULL_LIBDIR@/lib@CMAKE_PROJECT_NAME@.so
+# Open-url: invoker --single-instance drops arguments when an
+# instance is already running (it only raises the window), so
+# with a URL argument first try the running instance over D-Bus
+# (org.asteroid.browser OpenUrl, see src/main.cpp); only fall
+# back to a cold invoker launch, forwarding "$@".
+if [ -n "$1" ] && command -v dbus-send >/dev/null 2>&1; then
+    if dbus-send --session --print-reply --reply-timeout=2000 \
+            --dest=org.asteroid.browser /org/asteroid/browser \
+            org.asteroid.browser.OpenUrl "string:$1" >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+exec invoker --single-instance --type=asteroid-qt6 @CMAKE_INSTALL_FULL_LIBDIR@/lib@CMAKE_PROJECT_NAME@.so "$@"
