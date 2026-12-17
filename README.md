@@ -40,6 +40,17 @@ Three parts:
 - JavaScriptCore JIT is disabled on armv7 by the upstream recipe;
   re-enabling and measuring it is a known follow-up.
 
+## Opening a URL from another app
+
+    asteroid-browser https://example.org
+
+works whether or not the browser is already running (the
+runscript tries D-Bus `org.asteroid.browser` `OpenUrl` first,
+then a cold invoker launch; only http/https accepted). This is
+the landing point for a future phone share-sheet/BLE profile,
+which should confirm on the watch before opening. Details in
+`shell/README.md`.
+
 ## Running the engine CI
 
 Actions tab → **"Build WPE WebKit (generic armv7)"** → Run workflow.
