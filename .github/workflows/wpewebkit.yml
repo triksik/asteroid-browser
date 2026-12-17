@@ -1,4 +1,4 @@
-name: Build WPE WebKit (generic armv7)
+name: Build WPE WebKit
 
 # Draft prepared 2026-12-16 from the local build spike (../SPIKE.md).
 # Designed around standard GitHub-hosted runner limits:
@@ -15,6 +15,12 @@ name: Build WPE WebKit (generic armv7)
 
 on:
   workflow_dispatch:
+    inputs:
+      machine:
+        description: "qemuarm = armv7 for real watches; qemux86 = i686 for the AsteroidOS emulator guest"
+        type: choice
+        options: [qemuarm, qemux86]
+        default: qemuarm
 
 jobs:
   wpewebkit:
@@ -69,11 +75,11 @@ jobs:
           path: |
             sstate-cache
             downloads
-          key: wpe-qemuarm-${{ github.run_id }}
+          key: wpe-${{ inputs.machine }}-${{ github.run_id }}
           restore-keys: |
-            wpe-qemuarm-
+            wpe-${{ inputs.machine }}-
 
-      - name: Configure build (generic armv7, broad by design)
+      - name: Configure build (${{ inputs.machine }})
         run: |
           export LANG=en_US.UTF-8
           . layers/oe-core/oe-init-build-env build
@@ -93,7 +99,7 @@ jobs:
             "
           EOF
           cat >> conf/local.conf <<'EOF'
-          MACHINE = "qemuarm"
+          MACHINE = "${{ inputs.machine }}"
           DISTRO = "nodistro"
           PACKAGE_CLASSES = "package_ipk"
           DISTRO_FEATURES:append = " wayland opengl systemd pam"
@@ -101,12 +107,18 @@ jobs:
           BB_NUMBER_THREADS = "4"
           PARALLEL_MAKE = "-j4"
           INHERIT += "rm_work"
+          BB_HASHSERVE_DB_DIR = "${SSTATE_DIR}"
           EOF
           sed -i "s|^#DL_DIR.*|DL_DIR = \"$GITHUB_WORKSPACE/downloads\"|" conf/local.conf
           sed -i "s|^#SSTATE_DIR.*|SSTATE_DIR = \"$GITHUB_WORKSPACE/sstate-cache\"|" conf/local.conf
           grep -E '^(DL_DIR|SSTATE_DIR)' conf/local.conf || \
             printf 'DL_DIR = "%s/downloads"\nSSTATE_DIR = "%s/sstate-cache"\n' \
               "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> conf/local.conf
+
+      - name: Allow unprivileged user namespaces (BitBake on ubuntu-24.04)
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
 
       - name: Build wpewebkit (resumable; may need several runs)
         id: build
@@ -124,7 +136,7 @@ jobs:
           path: |
             sstate-cache
             downloads
-          key: wpe-qemuarm-${{ github.run_id }}
+          key: wpe-${{ inputs.machine }}-${{ github.run_id }}
 
       - name: Report outcome
         run: |
@@ -140,6 +152,6 @@ jobs:
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: wpewebkit-ipks-qemuarm
+          name: wpewebkit-ipks-${{ inputs.machine }}
           path: build/tmp/deploy/ipk/**/*.ipk
           if-no-files-found: warn
