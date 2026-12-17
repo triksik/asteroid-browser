@@ -1,6 +1,7 @@
-# AsteroidOS Browser
+# Cosmic Surf — browser for AsteroidOS
 
-A web browser for [AsteroidOS](https://asteroidos.org) smartwatches,
+**Cosmic Surf** is a web browser for
+[AsteroidOS](https://asteroidos.org) smartwatches,
 built broadly for the platform — any watch, round or square screen,
 runtime capability scaling, no per-model targeting.
 
@@ -42,10 +43,10 @@ Three parts:
 
 ## Opening a URL from another app
 
-    asteroid-browser https://example.org
+    asteroid-cosmic-surf https://example.org
 
 works whether or not the browser is already running (the
-runscript tries D-Bus `org.asteroid.browser` `OpenUrl` first,
+runscript tries D-Bus `org.asteroid.cosmicsurf` `OpenUrl` first,
 then a cold invoker launch; only http/https accepted). This is
 the landing point for a future phone share-sheet/BLE profile,
 which should confirm on the watch before opening. Details in
