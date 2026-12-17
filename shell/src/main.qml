@@ -73,6 +73,12 @@ Application {
     outerColor: "#000000"
 
     property bool addressOpen: false
+    // Set by main.cpp from argv[1] (open-url entry point);
+    // empty in the qmlscene check harness unless injected.
+    property string initialUrl: ""
+    // main.cpp sets this after load (argv[1]); navigate then,
+    // overriding any last-URL restore from onCompleted.
+    onInitialUrlChanged: if (initialUrl !== "") openUrl(initialUrl)
     readonly property bool round: DeviceSpecs.hasRoundScreen
     // WPEView.url is a QUrl: in QML that is an object, so
     // web.url === "about:blank" is always false (verified by
@@ -114,10 +120,14 @@ Application {
         var s = input.trim()
         if (s === "")
             return ""
-        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s))
-            return s
         if (s === "about:blank")
             return s
+        if (/^https?:\/\//i.test(s))
+            return s
+        // host:port (dot before the colon) is a bare host, not
+        // a scheme; any other scheme is rejected outright.
+        if (/^[a-z][a-z0-9+-]*:/i.test(s))
+            return "" // only http/https/about:blank, ever
         // Bare host (has a dot, no spaces) -> https; else search.
         if (s.indexOf(" ") === -1 && s.indexOf(".") !== -1)
             return "https://" + s
@@ -225,8 +235,22 @@ Application {
         // process-global the host app owns.
         VirtualKeyboardSettings.styleName = "watch"
         loadStore()
-        if (store.lastUrl !== "")
+        // Open-url entry point: an initial URL passed by
+        // main.cpp (argv[1] via runscript/invoker) wins over
+        // last-URL restore. Context properties are absent in
+        // the qmlscene check harness, hence the typeof guards.
+        if (initialUrl !== "")
+            web.url = initialUrl
+        else if (store.lastUrl !== "")
             web.url = store.lastUrl
+    }
+
+    // Already-running route: D-Bus org.asteroid.browser
+    // OpenUrl(s), bridged from main.cpp. Scheme validation
+    // happens in C++ and again in normalize() via openUrl().
+    Connections {
+        target: typeof browserBridge !== "undefined" ? browserBridge : null
+        function onOpenUrlRequested(url) { app.openUrl(url) }
     }
 
     // The web view is always fullscreen underneath; AsteroidOS
