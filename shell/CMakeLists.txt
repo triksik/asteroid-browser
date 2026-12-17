@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(
-	asteroid-browser
+	asteroid-cosmic-surf
 	VERSION 0.1.0
-	DESCRIPTION "Web browser for AsteroidOS (WPE WebKit)"
+	DESCRIPTION "Cosmic Surf: web browser for AsteroidOS (WPE WebKit)"
 )
 
 find_package(ECM REQUIRED NO_MODULE)

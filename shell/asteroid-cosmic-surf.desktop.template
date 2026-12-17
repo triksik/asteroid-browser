@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Categories=Applications;
+Exec=asteroid-cosmic-surf %u
+MimeType=x-scheme-handler/http;x-scheme-handler/https;
+Icon=ios-globe-outline
+X-Asteroid-Center-Color=#222222
+X-Asteroid-Outer-Color=#000000

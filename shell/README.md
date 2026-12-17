@@ -1,4 +1,12 @@
-# AsteroidOS browser — QML shell (draft)
+# Cosmic Surf — QML shell (draft)
+
+Named **Cosmic Surf** by Achraf on 2026-12-17 (package
+`asteroid-cosmic-surf`, D-Bus `org.asteroid.cosmicsurf`);
+previously `asteroid-browser`. The rename changes the Qt
+application name, so previously saved settings (history,
+bookmarks, last URL) do not carry over — acceptable
+pre-release. The developer wrapper module stays
+`org.asteroid.webview`.
 
 Scaffolded 2026-12-16 from `asteroid-helloworld` (same CMake /
 AsteroidApp6 structure, GPL-3.0), so the shell work is not blocked
@@ -16,7 +24,7 @@ browser. This version is built from the real qml-asteroid /
 asteroid-launcher sources (local checkouts read directly), and
 the pill, cards, borders and rounded containers are gone:
 
-- **Start page = AsteroidOS list page.** `PageHeader` ("Browser",
+- **Start page = AsteroidOS list page.** `PageHeader` ("Cosmic Surf",
   z: 5) over a `Flickable`/`Column` with 20%-of-width spacers
   top and bottom, rows are real `ListItem`s (Search, Wikipedia,
   AsteroidOS, DuckDuckGo, then bookmarks, then history) on the
@@ -247,18 +255,18 @@ until the engine runs on a device.
 Anything on the watch can open a URL in the browser — the
 landing point for a future phone share-sheet/BLE profile:
 
-    asteroid-browser https://example.org
+    asteroid-cosmic-surf https://example.org
 
     dbus-send --session --print-reply \
-        --dest=org.asteroid.browser /org/asteroid/browser \
-        org.asteroid.browser.OpenUrl string:https://example.org
+        --dest=org.asteroid.cosmicsurf /org/asteroid/cosmicsurf \
+        org.asteroid.cosmicsurf.OpenUrl string:https://example.org
 
 How it works, verified against sources/image rather than
 assumed: there is **no xdg-open** in the AsteroidOS image
 (checked the emulator nightly rootfs), and the launcher starts
 apps by name (`AppLauncher::launchApp`, QProcess::startDetached)
 without parsing desktop `Exec` arguments — so the desktop file
-declares `Exec=asteroid-browser %u` and
+declares `Exec=asteroid-cosmic-surf %u` and
 `MimeType=x-scheme-handler/http;x-scheme-handler/https;` for
 correctness/future handlers, but nothing consumes them yet.
 The working routes are the runscript and D-Bus: invoker
@@ -279,7 +287,7 @@ For wrapper embedders: `AsteroidWebView` itself has no D-Bus
 surface; host apps that want an open-url entry point should
 register their own service and call `url = ...` / the
 navigation methods, following the browser app's
-`org.asteroid.browser` pattern in `src/main.cpp`.
+`org.asteroid.cosmicsurf` pattern in `src/main.cpp`.
 
 ## Cross-build + IPK (2026-12-17)
 
@@ -287,13 +295,13 @@ Built with the AsteroidOS SDK
 (`environment-setup-armv7vehf-neon-oe-linux-gnueabi`, ECM +
 AsteroidApp6 from `~/workspace/toolchains/asteroid-deps`,
 `asteroid-generate-desktop` on PATH; added
-`i18n/asteroid-browser.desktop.h` like Pocket Arcade):
-`build/src/libasteroid-browser.so` is ELF 32-bit ARM EABI5,
-and CPack produced `build/asteroid-browser-0.1.0.ipk`
+`i18n/asteroid-cosmic-surf.desktop.h` like Pocket Arcade):
+`build/src/libasteroid-cosmic-surf.so` is ELF 32-bit ARM EABI5,
+and CPack produced `build/asteroid-cosmic-surf-0.1.0.ipk`
 (38 KB, `armv7vehf-neon`, configure with
 `-DCMAKE_INSTALL_PREFIX=/usr` so the runscript's invoker path
 matches the packaged library) containing the runscript,
-`libasteroid-browser.so`, the desktop file and the
+`libasteroid-cosmic-surf.so`, the desktop file and the
 `org.asteroid.webview` module, with
 `Depends: libasteroidapp6-2, wpewebkit-qtwpe-qml-plugin,
 asteroid-virtualkeyboard` (the onscreen keyboard's "watch"
