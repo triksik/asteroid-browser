@@ -1,0 +1,139 @@
+name: Build WPE WebKit (generic armv7)
+
+# Draft prepared 2026-12-16 from the local build spike (../SPIKE.md).
+# Designed around standard GitHub-hosted runner limits:
+#   - public repo: 4 vCPU / 16 GB RAM; private repo gets half that,
+#     so this assumes a PUBLIC repository.
+#   - only ~14 GB free disk guaranteed -> reclaim preinstalled
+#     toolchains and build with rm_work.
+#   - 6 h job limit -> sstate/downloads are cached and restored, so
+#     each run resumes where the last one stopped instead of
+#     restarting the 4,478-task cold build. Expect the first run(s)
+#     to end "incomplete, re-run to continue" rather than green.
+#   - actions/cache is capped at 10 GB per repo; sstate for one
+#     machine is typically 1-3 GB, downloads are the bigger risk.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  wpewebkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space (unused preinstalled toolchains)
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
+                      /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost
+          sudo apt-get clean
+          df -h /
+
+      - name: Install Yocto host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gawk wget git diffstat unzip texinfo gcc build-essential \
+            chrpath socat cpio python3 python3-pip python3-pexpect \
+            xz-utils debianutils iputils-ping python3-git \
+            python3-jinja2 libegl1-mesa libsdl1.2-dev pylint xterm \
+            python3-subunit mesa-common-dev zstd liblz4-tool file \
+            locales libacl1
+          sudo locale-gen en_US.UTF-8
+
+      - name: Clone layers (pinned to spike revisions)
+        run: |
+          mkdir -p layers
+          git clone --depth 1 -b wrynose https://git.openembedded.org/openembedded-core layers/oe-core
+          git -C layers/oe-core fetch --depth 1 origin 1dc4b90903b014a610c753ce0cc65b343a17796b
+          git -C layers/oe-core checkout 1dc4b90903b014a610c753ce0cc65b343a17796b
+          git clone --depth 1 -b 2.20 https://git.openembedded.org/bitbake layers/bitbake
+          git clone --depth 1 -b wrynose https://github.com/openembedded/meta-openembedded layers/meta-openembedded
+          git clone --depth 1 -b 6.12 https://code.qt.io/yocto/meta-qt6 layers/meta-qt6
+          git clone --depth 1 https://github.com/Igalia/meta-webkit layers/meta-webkit
+          git -C layers/meta-webkit fetch --depth 1 origin 1475475a130f43150042312fff8a98f0a8c263cb
+          git -C layers/meta-webkit checkout 1475475a130f43150042312fff8a98f0a8c263cb
+
+      - name: Restore sstate + downloads cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            sstate-cache
+            downloads
+          key: wpe-qemuarm-${{ github.run_id }}
+          restore-keys: |
+            wpe-qemuarm-
+
+      - name: Configure build (generic armv7, broad by design)
+        run: |
+          export LANG=en_US.UTF-8
+          . layers/oe-core/oe-init-build-env build
+          cat > conf/bblayers.conf <<EOF
+          POKY_BBLAYERS_CONF_VERSION = "2"
+          BBPATH = "\${TOPDIR}"
+          BBFILES ?= ""
+          BBLAYERS ?= " \\
+            $GITHUB_WORKSPACE/layers/oe-core/meta \\
+            $GITHUB_WORKSPACE/layers/meta-openembedded/meta-oe \\
+            $GITHUB_WORKSPACE/layers/meta-openembedded/meta-multimedia \\
+            $GITHUB_WORKSPACE/layers/meta-openembedded/meta-networking \\
+            $GITHUB_WORKSPACE/layers/meta-openembedded/meta-python \\
+            $GITHUB_WORKSPACE/layers/meta-qt6 \\
+            $GITHUB_WORKSPACE/layers/meta-webkit \\
+            $GITHUB_WORKSPACE/meta-asteroid-browser \\
+            "
+          EOF
+          cat >> conf/local.conf <<'EOF'
+          MACHINE = "qemuarm"
+          DISTRO = "nodistro"
+          PACKAGE_CLASSES = "package_ipk"
+          DISTRO_FEATURES:append = " wayland opengl systemd pam"
+          LICENSE_FLAGS_ACCEPTED = "commercial"
+          BB_NUMBER_THREADS = "4"
+          PARALLEL_MAKE = "-j4"
+          INHERIT += "rm_work"
+          EOF
+          sed -i "s|^#DL_DIR.*|DL_DIR = \"$GITHUB_WORKSPACE/downloads\"|" conf/local.conf
+          sed -i "s|^#SSTATE_DIR.*|SSTATE_DIR = \"$GITHUB_WORKSPACE/sstate-cache\"|" conf/local.conf
+          grep -E '^(DL_DIR|SSTATE_DIR)' conf/local.conf || \
+            printf 'DL_DIR = "%s/downloads"\nSSTATE_DIR = "%s/sstate-cache"\n' \
+              "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> conf/local.conf
+
+      - name: Build wpewebkit (resumable; may need several runs)
+        id: build
+        continue-on-error: true
+        timeout-minutes: 320
+        run: |
+          export LANG=en_US.UTF-8
+          . layers/oe-core/oe-init-build-env build
+          bitbake wpewebkit
+
+      - name: Save sstate + downloads cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            sstate-cache
+            downloads
+          key: wpe-qemuarm-${{ github.run_id }}
+
+      - name: Report outcome
+        run: |
+          df -h /
+          du -sh sstate-cache downloads 2>/dev/null || true
+          find build/tmp/deploy -name 'wpewebkit*.ipk' 2>/dev/null | head
+          if [ "${{ steps.build.outcome }}" != "success" ]; then
+            echo "::warning::Build incomplete (timeout or failure). Cache was saved; re-run the workflow to resume from sstate."
+            exit 1
+          fi
+
+      - name: Upload ipks
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpewebkit-ipks-qemuarm
+          path: build/tmp/deploy/ipk/**/*.ipk
+          if-no-files-found: warn
