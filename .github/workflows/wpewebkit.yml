@@ -51,8 +51,14 @@ jobs:
           git -C layers/oe-core fetch --depth 1 origin 1dc4b90903b014a610c753ce0cc65b343a17796b
           git -C layers/oe-core checkout 1dc4b90903b014a610c753ce0cc65b343a17796b
           git clone --depth 1 -b 2.20 https://git.openembedded.org/bitbake layers/bitbake
+          git -C layers/bitbake fetch --depth 1 origin 7f7ae8cd58993a389adbd130b07ea5de8415d2f9
+          git -C layers/bitbake checkout 7f7ae8cd58993a389adbd130b07ea5de8415d2f9
           git clone --depth 1 -b wrynose https://github.com/openembedded/meta-openembedded layers/meta-openembedded
+          git -C layers/meta-openembedded fetch --depth 1 origin e720cf76b3437f106682805e21e9dfcd0558d6ea
+          git -C layers/meta-openembedded checkout e720cf76b3437f106682805e21e9dfcd0558d6ea
           git clone --depth 1 -b 6.12 https://code.qt.io/yocto/meta-qt6 layers/meta-qt6
+          git -C layers/meta-qt6 fetch --depth 1 origin 6ee7511917403ef1d3be43e652d9134125919ad0
+          git -C layers/meta-qt6 checkout 6ee7511917403ef1d3be43e652d9134125919ad0
           git clone --depth 1 https://github.com/Igalia/meta-webkit layers/meta-webkit
           git -C layers/meta-webkit fetch --depth 1 origin 1475475a130f43150042312fff8a98f0a8c263cb
           git -C layers/meta-webkit checkout 1475475a130f43150042312fff8a98f0a8c263cb
