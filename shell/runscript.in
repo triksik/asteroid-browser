@@ -1,0 +1,11 @@
+#!/bin/sh
+
+# Onscreen keyboard: asteroid-virtualkeyboard's "watch" style
+# (declared package dependency). QT_IM_MODULE=qtvirtualkeyboard
+# already comes from the launcher/mapplauncherd config; the
+# style is selected here and again in-process via
+# VirtualKeyboardSettings in src/main.qml, since env
+# pass-through the invoker booster is unverified.
+export QT_VIRTUALKEYBOARD_STYLE=watch
+
+exec invoker --single-instance --type=asteroid-qt6 @CMAKE_INSTALL_FULL_LIBDIR@/lib@CMAKE_PROJECT_NAME@.so

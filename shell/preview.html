@@ -1,0 +1,382 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AsteroidOS browser shell preview</title>
+<body style="margin:0"><div style="font-family:system-ui,sans-serif;background:#111111;color:#eeeeee;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px;box-sizing:border-box;width:100%">
+<div style="font-size:15px;color:#aaaaaa;text-align:center;max-width:560px">Browser shell preview — mirrors shell/src/main.qml at AsteroidOS proportions (340px watch, Dims.l(1) = 3.4px): PageHeader + ListItem list pages, FlatMesh background, bare IconButtons over a gradient scrim. Icons are the real asteroid-icons-ion glyphs. Pages are fake; history/bookmarks are seeded so the lists can be judged.</div>
+
+<div id="watch" style="width:340px;height:340px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 50%,#222222 0%,#000000 78%);border:6px solid #333333;box-sizing:border-box;position:relative;overflow:hidden;font-family:'Roboto Condensed','Arial Narrow',system-ui,sans-serif">
+  <div id="page" style="position:absolute;left:0;right:0;top:0;bottom:0;background:#ffffff;color:#111111;padding:52px 44px;box-sizing:border-box;display:none;font-family:system-ui,sans-serif">
+    <div id="pageTitle" style="font-size:22px;font-weight:700;line-height:1.2"></div>
+    <div id="pageHost" style="font-size:13px;color:#777777;margin:4px 0 14px"></div>
+    <div id="pageBody" style="font-size:15px;line-height:1.55"></div>
+  </div>
+
+  <div id="scrim" style="position:absolute;left:0;right:0;bottom:0;height:102px;background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,0.33) 20%,rgba(0,0,0,0.87) 80%);display:none;pointer-events:none"></div>
+  <div id="chrome" style="position:absolute;left:0;right:0;bottom:31px;display:none;justify-content:center;align-items:center"></div>
+  <div id="progress" style="position:absolute;top:0;left:0;height:3px;background:#ffffff;width:0;display:none"></div>
+
+  <div id="startPage" style="position:absolute;left:0;right:0;top:0;bottom:0;display:none">
+    <div id="startScroll" style="position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden">
+      <div style="height:68px"></div>
+      <div id="startList"></div>
+      <div style="height:68px"></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:0;height:68px;background:linear-gradient(to bottom,rgba(0,0,0,0.87) 20%,rgba(0,0,0,0.33) 80%,rgba(0,0,0,0) 100%);display:flex;align-items:center;justify-content:center;pointer-events:none">
+      <div id="startHeader" style="color:#ffffff;font-size:24px;font-weight:300;padding:0 85px;text-align:center">Browser</div>
+    </div>
+  </div>
+
+  <div id="addressPage" style="position:absolute;left:0;right:0;top:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,#222222 0%,#000000 78%)">
+    <div id="addressScroll" style="position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden">
+      <div style="height:68px"></div>
+      <div id="ovTitle" style="color:#8e8e8e;font-size:20px;font-weight:300;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 51px"></div>
+      <div style="height:51px;display:flex;align-items:center;justify-content:center">
+        <input id="ovInput" placeholder="example.org" style="width:238px;height:44px;border-radius:5px;border:1px solid #BDBEBF;background:#ffffff;color:#2B2C2E;font-size:20px;padding:0 12px;box-sizing:border-box;outline:none;font-family:inherit">
+      </div>
+      <div id="addressList"></div>
+      <div style="height:109px"></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:0;height:68px;background:linear-gradient(to bottom,rgba(0,0,0,0.87) 20%,rgba(0,0,0,0.33) 80%,rgba(0,0,0,0) 100%);display:flex;align-items:center;justify-content:center;pointer-events:none">
+      <div id="ovHost" style="color:#ffffff;font-size:24px;font-weight:300;padding:0 85px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;box-sizing:border-box">Address</div>
+    </div>
+    <div id="ovButtons" style="position:absolute;left:0;right:0;bottom:31px;display:flex;justify-content:center;align-items:center;gap:20px"></div>
+  </div>
+  <div id="errorPage" style="position:absolute;left:0;right:0;top:0;bottom:0;display:none;background:radial-gradient(circle at 50% 50%,#222222 0%,#000000 78%)">
+    <div style="position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden">
+      <div style="height:68px"></div>
+      <div id="errorIcon" style="display:flex;justify-content:center"></div>
+      <div style="color:#ffffff;font-size:24px;font-weight:300;text-align:center;padding:6px 51px 0">offline.example</div>
+      <div style="color:#8e8e8e;font-size:19px;font-weight:300;text-align:center;padding:2px 51px 10px">Could not connect: Network is unreachable</div>
+      <div id="errorList"></div>
+      <div style="height:68px"></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:0;height:68px;background:linear-gradient(to bottom,rgba(0,0,0,0.87) 20%,rgba(0,0,0,0.33) 80%,rgba(0,0,0,0) 100%);display:flex;align-items:center;justify-content:center;pointer-events:none">
+      <div style="color:#ffffff;font-size:24px;font-weight:300;padding:0 85px;text-align:center">Can't load page</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+  <button data-state="home" style="padding:8px 14px;border:1px solid #444444;background:#222222;color:#eeeeee;cursor:pointer;font-family:system-ui,sans-serif">Start page</button>
+  <button data-state="browsing" style="padding:8px 14px;border:1px solid #444444;background:#222222;color:#eeeeee;cursor:pointer;font-family:system-ui,sans-serif">Browsing</button>
+  <button data-state="error" style="padding:8px 14px;border:1px solid #444444;background:#222222;color:#eeeeee;cursor:pointer;font-family:system-ui,sans-serif">Error page</button>
+  <button data-state="address" style="padding:8px 14px;border:1px solid #444444;background:#222222;color:#eeeeee;cursor:pointer;font-family:system-ui,sans-serif">Address page</button>
+  <button id="shapeToggle" style="padding:8px 14px;border:1px solid #444444;background:#222222;color:#eeeeee;cursor:pointer;font-family:system-ui,sans-serif">Square</button>
+  <button id="pageToggle" style="padding:8px 14px;border:1px solid #444444;background:#222222;color:#eeeeee;cursor:pointer;font-family:system-ui,sans-serif">Dark page</button>
+</div>
+<div id="status" style="font-size:13px;color:#888888;text-align:center;max-width:560px"></div>
+</div>
+
+<script>
+"use strict";
+// Pure logic, mirrored from main.qml. Kept DOM-free so node can test it.
+function normalize(input) {
+  var s = String(input).trim();
+  if (s === "") return "";
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return s;
+  if (s === "about:blank") return s;
+  if (s.indexOf(" ") === -1 && s.indexOf(".") !== -1) return "https://" + s;
+  return "https://duckduckgo.com/?q=" + encodeURIComponent(s);
+}
+function hostOf(url) {
+  var m = /^[a-z][a-z0-9+.-]*:\/\/([^\/:?#]+)/i.exec(url);
+  return m ? m[1] : url;
+}
+function titleFor(url) {
+  if (url === "about:blank" || url === "") return "";
+  if (url.indexOf("duckduckgo.com/?q=") !== -1)
+    return decodeURIComponent(url.split("?q=")[1].replace(/\+/g, " ")) + " at DuckDuckGo";
+  var h = hostOf(url).replace(/^www\./, "").replace(/^en\./, "");
+  return h.charAt(0).toUpperCase() + h.slice(1);
+}
+function createState() {
+  return { url: "about:blank", title: "", back: [], forward: [],
+           history: [], bookmarks: [], editing: false, loading: false };
+}
+function isHome(st) { return st.url === "" || st.url === "about:blank"; }
+function recordVisit(st) {
+  if (isHome(st)) return st;
+  var entry = { title: st.title !== "" ? st.title : hostOf(st.url), url: st.url };
+  var next = [entry];
+  for (var i = 0; i < st.history.length && next.length < 30; i++)
+    if (st.history[i].url !== entry.url) next.push(st.history[i]);
+  st.history = next;
+  return st;
+}
+function navigate(st, input) {
+  var u = normalize(input);
+  if (u === "") return st;
+  if (!isHome(st)) st.back.push({ url: st.url, title: st.title });
+  st.forward = [];
+  st.url = u; st.title = titleFor(u); st.editing = false;
+  return recordVisit(st);
+}
+function goHome(st) {
+  if (!isHome(st)) st.back.push({ url: st.url, title: st.title });
+  st.forward = []; st.url = "about:blank"; st.title = ""; st.editing = false;
+  return st;
+}
+function goBack(st) {
+  if (!st.back.length) return st;
+  st.forward.push({ url: st.url, title: st.title });
+  var p = st.back.pop(); st.url = p.url; st.title = p.title;
+  return recordVisit(st);
+}
+function goForward(st) {
+  if (!st.forward.length) return st;
+  st.back.push({ url: st.url, title: st.title });
+  var p = st.forward.pop(); st.url = p.url; st.title = p.title;
+  return recordVisit(st);
+}
+function isBookmarked(st, url) {
+  return st.bookmarks.some(function (b) { return b.url === url; });
+}
+function toggleBookmark(st) {
+  if (isHome(st)) return st;
+  if (isBookmarked(st, st.url)) {
+    st.bookmarks = st.bookmarks.filter(function (b) { return b.url !== st.url; });
+  } else {
+    var next = [{ title: st.title !== "" ? st.title : hostOf(st.url), url: st.url }];
+    for (var i = 0; i < st.bookmarks.length && next.length < 50; i++)
+      next.push(st.bookmarks[i]);
+    st.bookmarks = next;
+  }
+  return st;
+}
+function clearHistory(st) { st.history = []; return st; }
+// Round-bezel geometry, in percent of screen size. Glyph extent
+// uses the real icon bounds (home/star glyphs reach ~87.5% of
+// their 512 viewBox, circle outlines r=199/512).
+function glyphRadius(centerX, centerY, glyphHalfX, glyphHalfY) {
+  var dx = Math.abs(centerX) + glyphHalfX, dy = Math.abs(centerY) + glyphHalfY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+function geometryCheck() {
+  // Chrome: 4 x Dims.l(15), spacing l(2), bottom margin l(9).
+  // Worst glyph point is the home icon's bottom corner
+  // (416,448 in its 512 viewBox).
+  var chromeOuterX = (4 * 15 + 3 * 2) / 2 - 7.5;      // 25.5
+  var chromeCenterY = 50 - 9 - 7.5;                    // 33.5
+  var chrome = glyphRadius(chromeOuterX, chromeCenterY,
+                           15 * 160 / 512, 15 * 192 / 512);
+  // Address buttons: 3 x Dims.l(16), spacing l(6), margin l(9).
+  var addrOuterX = 16 + 6;                             // 22
+  var addrCenterY = 50 - 9 - 8;                        // 33
+  var addr = glyphRadius(addrOuterX, addrCenterY, 16 * 199 / 512, 16 * 199 / 512);
+  return { chrome: chrome, address: addr, ok: chrome < 50 && addr < 50 };
+}
+
+if (typeof document !== "undefined") {
+  var st = createState();
+  // Seeded so the list pages can be judged with content.
+  st.bookmarks = [{ title: "AsteroidOS", url: "https://asteroidos.org" }];
+  st.history = [{ title: "Wikipedia", url: "https://en.wikipedia.org" },
+                { title: "DuckDuckGo", url: "https://duckduckgo.com" }];
+  var round = true, whitePage = true, zoom = 1, showError = false;
+  // Real asteroid-icons-ion path geometry (512 viewBox), extracted
+  // from the local asteroid-icons-ion sources. Stroke icons carry
+  // the source circle (cx=cy=256, r=199, stroke-width 18).
+  var ICON_PATHS = {"ios-search-outline": ["M448.3 424.7 335 311.3c20.8-26 33.3-59.1 33.3-95.1 0-84.1-68.1-152.2-152-152.2-84 0-152 68.2-152 152.2s68.1 152.2 152 152.2c36.2 0 69.4-12.7 95.5-33.8L425 448l23.3-23.3zM120.1 312.6c-25.7-25.7-39.8-59.9-39.8-96.3s14.2-70.6 39.8-96.3 59.9-40 96.2-40c36.3 0 70.5 14.2 96.2 39.9s39.8 59.9 39.8 96.3-14.2 70.6-39.8 96.3c-25.7 25.7-59.9 39.9-96.2 39.9-36.3.1-70.5-14.1-96.2-39.8z"], "ios-book-outline": ["M347.621 64c-40.941 0-79.121 14-91.578 44.495C242.5 78 205.408 64 164.466 64 109.265 64 64 89.98 64 143v283h22.14c12.86-26.334 44.238-42 78.325-42 40.224 0 73.877 27.528 81.617 64h19.714c7.739-36.472 41.495-64 81.722-64 34.085 0 61.149 11.666 78.429 42H448V143c0-53.02-45.177-79-100.379-79zM248 410.926C230 385.055 199.27 368 164.5 368c-34.769 0-64.5 10.055-83.5 35.926l-1 .537V141c3-41.825 40.089-61 84.293-61 45.162 0 82.145 18.708 83.363 61.808-.017.729.016 1.459.016 2.192l.328 13.103v253.823zM432 148v255.926C414 378.055 382.269 368 347.5 368c-34.77 0-65.5 17.055-83.5 42.926V144c0-44.112 37.659-64 83.587-64C391.79 80 429 91.175 432 133v15z"], "ios-planet-outline": ["M396.2 288.9c-1.1 4.5-2.3 9-3.9 13.4 5.8 4.5 11.4 8.9 16.8 13.3 36 29.1 59 57.2 53.2 57.2-7.9.5-27.6-1.1-71.1-17.1-12.2-4.5-25.2-9.7-38.8-15.6 19.7-22.5 31.6-52 31.6-84.2 0-70.7-57.3-128-128-128-57 0-105.2 37.2-121.8 88.6-12-8.6-23.2-17.1-33.3-25.2-36-29.1-47.6-45.2-51.2-52.2-4.3-7 32.6-.9 76.1 15.1 6.8 2.5 13.9 5.2 21.1 8 2.8-3.3 5.8-6.5 8.9-9.5C89.9 125.2 41.6 115 33.3 129.8c-9 15.9 30.8 56.7 96.8 103.4-1.3 7.4-2 14.9-2 22.7 0 70.7 57.3 128 128 128 32.3 0 61.8-11.9 84.3-31.7 74 32.6 129.5 45.7 138.5 29.8 8.2-14.7-25.3-50.7-82.7-93.1zM176.8 176.8C198 155.6 226.1 144 256 144s58 11.7 79.2 32.8C356.3 198 368 226.1 368 256c0 29.1-11 56.4-31 77.3-30.7-13.9-63.7-30.8-96.8-49.5-33-18.7-64.5-38.3-92.3-57.5 5.1-18.5 14.9-35.5 28.9-49.5zM256 368c-29.9 0-58-11.7-79.2-32.8C155.7 314 144 285.9 144 256c0-4.2.2-8.4.7-12.5 26.2 17.8 55.8 36.2 87.7 54.3 31.9 18.1 62.9 34 91.7 47.2-19.5 14.9-43.2 23-68.1 23z"], "ios-globe-outline": ["M 56.99722,256 H 455.00278", "m 256.00036,455.00208 0,-397.999944", "m 107.55948,123.46696 c 0,0 50.65599,41.10051 148.44088,41.10051 97.78489,0 148.42116,-41.12808 148.42116,-41.12808", "m 107.55948,388.52486 c 0,0 50.65599,-41.10051 148.44088,-41.10051 97.78489,0 148.42116,41.12808 148.42116,41.12808", "m 256.00036,57.002136 c 0,0 98.11622,27.583256 98.11622,198.992854 0,169.43741 -98.11377,199.00709 -98.11377,199.00709", "m 255.99996,57.002136 c 0,0 -98.11622,27.583256 -98.11622,198.992854 0,169.43741 98.11377,199.00709 98.11377,199.00709"], "ios-star": ["M480 207H308.6L256 47.9 203.4 207H32l140.2 97.9L117.6 464 256 365.4 394.4 464l-54.7-159.1L480 207z"], "ios-star-outline": ["M480 207H308.6L256 47.9 203.4 207H32l140.2 97.9L117.6 464 256 365.4 394.4 464l-54.7-159.1L480 207zM362.6 421.2l-106.6-76-106.6 76L192 298.7 84 224h131l41-123.3L297 224h131l-108 74.6 42.6 122.6z"], "ios-time-outline": ["M256 48C141.1 48 48 141.1 48 256s93.1 208 208 208 208-93.1 208-208S370.9 48 256 48zm0 398.7c-105.1 0-190.7-85.5-190.7-190.7 0-105.1 85.5-190.7 190.7-190.7 105.1 0 190.7 85.5 190.7 190.7 0 105.1-85.6 190.7-190.7 190.7z", "M256 256h-96v17.3h113.3V128H256z"], "ios-arrow-back": ["M352 128.4 319.7 96 160 256l159.7 160 32.3-32.4L224.7 256z"], "ios-arrow-forward": ["M287.3 256 160 383.6l32.3 32.4L352 256 192.3 96 160 128.4z"], "ios-refresh": ["M256 384.1c-70.7 0-128-57.3-128-128.1s57.3-128.1 128-128.1V84l96 64-96 55.7v-55.8c-59.6 0-108.1 48.5-108.1 108.1 0 59.6 48.5 108.1 108.1 108.1S364.1 316 364.1 256H384c0 71-57.3 128.1-128 128.1z"], "ios-close": ["m340.2 160-84.4 84.3-84-83.9-11.8 11.8 84 83.8-84 83.9 11.8 11.7 84-83.8 84.4 84.2 11.8-11.7-84.4-84.3 84.4-84.2z"], "ios-home-outline": ["M256 112 96 240v208h112V320h96v128h112V240L256 112zm144 320h-80V304H192v128h-80V247.69l144-115.2 144 115.2V432z", "m256 64-96 76.8V96H96v95.999l-32 25.499 11.51 11.384L256 84.49l180.49 144.393L448 217.498 256 64zm-112 89.599-32 25.6V112h32v41.599z"], "ios-trash-outline": ["M400 113.3h-80v-20c0-16.2-13.1-29.3-29.3-29.3h-69.5C205.1 64 192 77.1 192 93.3v20h-80V128h21.1l23.6 290.7c0 16.2 13.1 29.3 29.3 29.3h141c16.2 0 29.3-13.1 29.3-29.3L379.6 128H400v-14.7zm-193.4-20c0-8.1 6.6-14.7 14.6-14.7h69.5c8.1 0 14.6 6.6 14.6 14.7v20h-98.7v-20zm135 324.6v.8c0 8.1-6.6 14.7-14.6 14.7H186c-8.1 0-14.6-6.6-14.6-14.7v-.8L147.7 128h217.2l-23.3 289.9z", "M249 160h14v241h-14zm71 0h-14.6l-10.7 241h14.6zm-113.5 0H192l10.7 241h14.6z"], "ios-checkmark-circle-outline": ["M 151.36554,256.90889 215.0044,320.1956 345.22688,189.97312"], "ios-wifi-outline": ["M256 112c72.3 0 146.5 29.1 201.4 78.4L442 206.7c-22.9-20.4-48.7-36.8-77-48.7-34.5-14.6-71.2-22-109-22s-74.5 7.4-109 22c-28.3 12-54.1 28.3-77 48.7l-15.4-16.3C109.5 141.1 183.7 112 256 112m0-16c-83 0-166.1 35.8-224 93.7l37.3 39.6c24.3-24.3 52.5-43.3 83.9-56.6C185.8 159 220.3 152 256 152s70.2 7 102.7 20.7c31.4 13.3 59.7 32.3 83.9 56.6l37.3-39.6C422.1 131.8 339 96 256 96z", "M256 225c45.6 0 88.9 15.9 123.4 44.9l-17 17c-29.9-24.6-67.2-38-106.4-38s-76.5 13.4-106.4 38l-17-17c34.5-29 77.8-44.9 123.4-44.9m0-16c-57.2 0-109 23.1-146.6 60.4L149 309c28.7-28.4 66.6-44 107-44 40.4 0 78.3 15.6 107 44l39.6-39.6C365 232.1 313.2 209 256 209zm0 128c15.4 0 29.9 5.4 41.3 15.1L256 393.4l-41.3-41.3c11.4-9.7 25.9-15.1 41.3-15.1m0-16c-25.9 0-48.9 12.3-63.6 31.4L256 416l63.6-63.6C304.9 333.3 281.9 321 256 321z"], "ios-add-circle-outline": ["M 145.00072,256 H 367", "M 256.00036,366.99964 V 145.00036"], "ios-remove-circle-outline": ["M 145.00072,256 H 367"], "ios-expand": ["M92 80h100V64H64v128h16V92l132.9 132 11.1-11.1zm328 0H320V64h128v128h-16V92L299.1 224 288 212.9zM92 432h100v16H64V320h16v100l132.9-132 11.1 11.1zm328 0H320v16h128V320h-16v100L299.1 288 288 299.1z"], "ios-close-circle-outline": ["M 177.51176,334.4886 334.48896,177.5114", "M 334.48896,334.4886 177.51176,177.5114"]};
+  var STROKE_ICONS = { "ios-globe-outline": 1, "ios-checkmark-circle-outline": 1,
+                       "ios-close-circle-outline": 1 };
+  function iconSvg(name, size, color) {
+    var paths = ICON_PATHS[name].map(function (d) {
+      return '<path d="' + d + '"/>';
+    }).join("");
+    if (STROKE_ICONS[name])
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 512 512" fill="none" stroke="' +
+        color + '" stroke-width="18" style="display:block;flex:none">' +
+        '<circle cx="256" cy="256" r="199"/>' + paths + "</svg>";
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 512 512" fill="' +
+      color + '" style="display:block;flex:none">' + paths + "</svg>";
+  }
+  function iconBtn(name, enabled, size, onclick) {
+    var b = document.createElement("button");
+    b.style.cssText = "width:" + size + "px;height:" + size +
+      "px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0";
+    b.innerHTML = iconSvg(name, size, enabled ? "#ffffff" : "#555555");
+    b.onclick = onclick;
+    return b;
+  }
+  // ListItem mirror: Dims.h(21) row, icon Dims.l(15) at
+  // Dims.w(18)/Dims.w(12) left margin, label Dims.l(9)
+  // SemiCondensed Light, HighlightBar press feedback.
+  function listItem(icon, title, onclick) {
+    var b = document.createElement("button");
+    b.style.cssText = "display:flex;align-items:center;width:100%;height:71px;border:0;background:transparent;cursor:pointer;padding:0 10px 0 " +
+      (round ? 61 : 41) + "px;box-sizing:border-box;text-align:left;font-family:inherit";
+    b.innerHTML = iconSvg(icon, 51, "#ffffff") +
+      '<span style="color:#ffffff;font-size:31px;font-weight:300;margin-left:' +
+      (round ? 20 : 34) + 'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+      title.replace(/</g, "&lt;") + "</span>";
+    b.onmousedown = function () { b.style.background = "rgba(255,255,255,0.2)"; };
+    b.onmouseup = b.onmouseleave = function () { b.style.background = "transparent"; };
+    b.onclick = onclick;
+    return b;
+  }
+  function fakeLoad(done) {
+    st.loading = true; render();
+    var bar = document.getElementById("progress"), p = 0;
+    bar.style.display = "block";
+    var t = setInterval(function () {
+      p += 25; bar.style.width = Math.min(p, 100) + "%";
+      if (p >= 100) { clearInterval(t); bar.style.display = "none"; bar.style.width = "0";
+                      st.loading = false; if (done) done(); render(); }
+    }, 90);
+  }
+  function go(input) { navigate(st, input); fakeLoad(); }
+  function fillList(el, items) {
+    var keep = el.parentElement.scrollTop;
+    el.innerHTML = "";
+    items.forEach(function (it) { el.appendChild(it); });
+    el.parentElement.scrollTop = keep;
+  }
+  function render() {
+    var home = isHome(st);
+    document.getElementById("startPage").style.display =
+      home && !st.editing ? "block" : "none";
+    var page = document.getElementById("page");
+    page.style.display = !home && !st.editing ? "block" : "none";
+    page.style.background = whitePage ? "#ffffff" : "#181818";
+    page.style.color = whitePage ? "#111111" : "#eeeeee";
+    document.getElementById("pageTitle").textContent = st.title;
+    document.getElementById("pageHost").textContent = home ? "" : hostOf(st.url);
+    document.getElementById("pageBody").textContent =
+      "Fake page content, long enough to run under the bottom scrim so you can judge whether the bare white IconButtons stay readable. " +
+      "In the real shell this is the WPEView filling the whole screen; the scrim and buttons float over it and the page scrolls underneath. ".repeat(3);
+
+    var browsing = !home && !st.editing;
+    document.getElementById("scrim").style.display = browsing ? "block" : "none";
+    var chrome = document.getElementById("chrome");
+    chrome.style.display = browsing ? "flex" : "none";
+    chrome.style.bottom = round ? "31px" : "10px";
+    chrome.style.gap = round ? "7px" : "17px";
+    chrome.innerHTML = "";
+    var bs = round ? 51 : 61;
+    chrome.appendChild(iconBtn("ios-arrow-back", st.back.length > 0, bs,
+      function () { goBack(st); render(); }));
+    chrome.appendChild(iconBtn(st.loading ? "ios-close" : "ios-refresh", true, bs,
+      function () { if (!st.loading) fakeLoad(); }));
+    chrome.appendChild(iconBtn("ios-search-outline", true, bs,
+      function () { st.editing = true; render(); }));
+    chrome.appendChild(iconBtn("ios-home-outline", true, bs,
+      function () { goHome(st); render(); }));
+
+    if (home && !st.editing) {
+      var items = [
+        listItem("ios-search-outline", "Search",
+          function () { st.editing = true; render(); }),
+        listItem("ios-book-outline", "Wikipedia",
+          function () { go("https://en.wikipedia.org"); }),
+        listItem("ios-planet-outline", "AsteroidOS",
+          function () { go("https://asteroidos.org"); }),
+        listItem("ios-globe-outline", "DuckDuckGo",
+          function () { go("https://duckduckgo.com"); })
+      ];
+      st.bookmarks.forEach(function (e) {
+        items.push(listItem("ios-star", e.title, function () { go(e.url); }));
+      });
+      st.history.forEach(function (e) {
+        items.push(listItem("ios-time-outline", e.title, function () { go(e.url); }));
+      });
+      fillList(document.getElementById("startList"), items);
+    }
+
+    var addr = document.getElementById("addressPage");
+    addr.style.display = st.editing ? "block" : "none";
+    if (st.editing) {
+      document.getElementById("ovHost").textContent =
+        home ? "Address" : hostOf(st.url);
+      document.getElementById("ovTitle").textContent =
+        home ? "" : st.title;
+      var input = document.getElementById("ovInput");
+      input.style.width = round ? "238px" : "272px";
+      if (document.activeElement !== input) input.value = home ? "" : st.url;
+      var items2 = [];
+      if (!home) {
+        items2.push(listItem("ios-refresh", "Reload",
+          function () { st.editing = false; fakeLoad(); }));
+        items2.push(listItem("ios-home-outline", "Home",
+          function () { goHome(st); render(); }));
+      }
+      if (st.forward.length)
+        items2.push(listItem("ios-arrow-forward", "Forward",
+          function () { goForward(st); st.editing = false; render(); }));
+      if (!home) {
+        items2.push(listItem("ios-add-circle-outline", "Zoom in",
+          function () { zoom = Math.min(3, zoom * 1.25); render(); }));
+        items2.push(listItem("ios-remove-circle-outline", "Zoom out",
+          function () { zoom = Math.max(0.5, zoom / 1.25); render(); }));
+        items2.push(listItem("ios-expand", "Zoom " + Math.round(zoom * 100) + "%",
+          function () { zoom = 1; render(); }));
+      }
+      st.bookmarks.forEach(function (e) {
+        items2.push(listItem("ios-star", e.title, function () { go(e.url); }));
+      });
+      st.history.forEach(function (e) {
+        items2.push(listItem("ios-time-outline", e.title, function () { go(e.url); }));
+      });
+      if (st.history.length)
+        items2.push(listItem("ios-trash-outline", "Clear history",
+          function () { clearHistory(st); render(); }));
+      fillList(document.getElementById("addressList"), items2);
+      var btns = document.getElementById("ovButtons");
+      btns.style.bottom = round ? "31px" : "10px";
+      btns.innerHTML = "";
+      btns.appendChild(iconBtn("ios-close-circle-outline", true, 54,
+        function () { st.editing = false; render(); }));
+      btns.appendChild(iconBtn(
+        isBookmarked(st, st.url) ? "ios-star" : "ios-star-outline", !home, 54,
+        function () { toggleBookmark(st); render(); }));
+      btns.appendChild(iconBtn("ios-checkmark-circle-outline", true, 54,
+        function () { go(input.value); }));
+    }
+    var err = document.getElementById("errorPage");
+    err.style.display = showError ? "block" : "none";
+    if (showError) {
+      document.getElementById("errorIcon").innerHTML =
+        iconSvg("ios-wifi-outline", 68, "#ffffff");
+      fillList(document.getElementById("errorList"), [
+        listItem("ios-refresh", "Retry",
+          function () { showError = false; render(); }),
+        listItem("ios-search-outline", "Address",
+          function () { showError = false; st.editing = true; render(); }),
+        listItem("ios-home-outline", "Home",
+          function () { showError = false; goHome(st); render(); })
+      ]);
+    }
+    document.getElementById("startHeader").style.padding = round ? "0 85px" : "0";
+    document.getElementById("ovHost").style.padding = round ? "0 85px" : "0";
+    document.getElementById("status").textContent =
+      "url: " + st.url + " · history: " + st.history.length +
+      " · bookmarks: " + st.bookmarks.length +
+      " · back: " + st.back.length + " · forward: " + st.forward.length;
+  }
+  document.getElementById("ovInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") go(e.target.value);
+  });
+  document.querySelectorAll("[data-state]").forEach(function (b) {
+    b.onclick = function () {
+      var s = b.getAttribute("data-state");
+      if (s === "home") { goHome(st); }
+      if (s === "browsing" && isHome(st)) { navigate(st, "en.wikipedia.org"); }
+      if (s === "address") { st.editing = true; }
+      showError = (s === "error");
+      render();
+    };
+  });
+  document.getElementById("shapeToggle").onclick = function (e) {
+    round = !round;
+    document.getElementById("watch").style.borderRadius = round ? "50%" : "36px";
+    e.target.textContent = round ? "Square" : "Round";
+    render();
+  };
+  document.getElementById("pageToggle").onclick = function (e) {
+    whitePage = !whitePage;
+    e.target.textContent = whitePage ? "Dark page" : "White page";
+    render();
+  };
+  render();
+}
+</script>
+</body>
