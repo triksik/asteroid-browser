@@ -31,6 +31,10 @@ name: Build WPE WebKit
 #     again. Fix: split the build into two ~165 min chunks with a
 #     sstate cache save between them, so an external kill during
 #     chunk 2 still leaves chunk 1's checkpoint to resume from.
+#   - 2026-12-18 afternoon: run #14 (qemux86) reached task
+#     6346/6421 (99%) then runner shutdown SIGTERM during
+#     qtbase do_install_ptest_base; checkpoint skipped. Fix:
+#     three 105 min chunks + DISTRO_FEATURES:remove ptest.
 
 on:
   workflow_dispatch:
@@ -120,6 +124,7 @@ jobs:
           DISTRO = "nodistro"
           PACKAGE_CLASSES = "package_ipk"
           DISTRO_FEATURES:append = " wayland opengl systemd pam"
+          DISTRO_FEATURES:remove = "ptest"
           LICENSE_FLAGS_ACCEPTED = "commercial"
           BB_NUMBER_THREADS = "4"
           PARALLEL_MAKE = "-j4"
@@ -142,7 +147,7 @@ jobs:
       - name: Build wpewebkit chunk 1 (resumable; may need several runs)
         id: build1
         continue-on-error: true
-        timeout-minutes: 165
+        timeout-minutes: 105
         run: |
           export LANG=en_US.UTF-8
           . layers/oe-core/oe-init-build-env build
@@ -167,7 +172,7 @@ jobs:
         id: build2
         if: always() && steps.build1.outcome != 'success'
         continue-on-error: true
-        timeout-minutes: 165
+        timeout-minutes: 105
         run: |
           export LANG=en_US.UTF-8
           . layers/oe-core/oe-init-build-env build
@@ -188,19 +193,44 @@ jobs:
           path: sstate-cache
           key: wpe-${{ inputs.machine }}-${{ github.run_id }}-final
 
+      - name: Build wpewebkit chunk 3 (resumes in-job)
+        id: build3
+        if: always() && steps.build1.outcome != 'success' && steps.build2.outcome != 'success'
+        continue-on-error: true
+        timeout-minutes: 105
+        run: |
+          export LANG=en_US.UTF-8
+          . layers/oe-core/oe-init-build-env build
+          bitbake -k wpewebkit
+
+      - name: Stop BitBake daemons before chunk 3 cache save
+        if: always()
+        run: |
+          pkill -f 'bitbake-server|bitbake-worker|hashserve' || true
+          sleep 5
+          pkill -9 -f 'bitbake-server|bitbake-worker|hashserve' || true
+          sync
+
+      - name: Save sstate cache (chunk 3)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: sstate-cache
+          key: wpe-${{ inputs.machine }}-${{ github.run_id }}-chunk3
+
       - name: Report outcome
         if: always()
         run: |
           df -h /
           du -sh sstate-cache downloads 2>/dev/null || true
           find build/tmp/deploy -name 'wpewebkit*.ipk' 2>/dev/null | head
-          if [ "${{ steps.build1.outcome }}" != "success" ] && [ "${{ steps.build2.outcome }}" != "success" ]; then
+          if [ "${{ steps.build1.outcome }}" != "success" ] && [ "${{ steps.build2.outcome }}" != "success" ] && [ "${{ steps.build3.outcome }}" != "success" ]; then
             echo "::warning::Build incomplete (timeout or failure). Check the Save sstate cache steps above; re-run the workflow to resume from sstate if either saved."
             exit 1
           fi
 
       - name: Upload ipks
-        if: always() && (steps.build1.outcome == 'success' || steps.build2.outcome == 'success')
+        if: always() && (steps.build1.outcome == 'success' || steps.build2.outcome == 'success' || steps.build3.outcome == 'success')
         uses: actions/upload-artifact@v4
         with:
           name: wpewebkit-ipks-${{ inputs.machine }}
