@@ -45,6 +45,10 @@ on:
         options: [qemuarm, qemux86]
         default: qemuarm
 
+concurrency:
+  group: wpewebkit-engine
+  cancel-in-progress: false
+
 jobs:
   wpewebkit:
     runs-on: ubuntu-24.04
