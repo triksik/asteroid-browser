@@ -12,6 +12,18 @@ name: Build WPE WebKit
 #     to end "incomplete, re-run to continue" rather than green.
 #   - actions/cache is capped at 10 GB per repo; sstate for one
 #     machine is typically 1-3 GB, downloads are the bigger risk.
+#   - 2026-12-18: runs #6 (qemuarm) and #8 (qemux86) both hit the
+#     320 min build timeout at ~64-65% of tasks with NO compile
+#     errors, but the cache save failed in both: tar reported
+#     "downloads: file changed as we read it" (the daemonized
+#     BitBake server/fetcher outlives the timed-out step), so all
+#     sstate progress was lost. downloads had also grown to
+#     8.3-8.4 GB per machine, which alone would blow the 10 GB
+#     repo cache cap across two machines. Fix: cache ONLY
+#     sstate-cache, kill BitBake daemons before saving, stop
+#     generating mirror tarballs, drop SPDX generation, build
+#     with -k, and give the build step 340 of the 355 job minutes
+#     (setup measured at ~1.5 min).
 
 on:
   workflow_dispatch:
@@ -69,12 +81,10 @@ jobs:
           git -C layers/meta-webkit fetch --depth 1 origin 1475475a130f43150042312fff8a98f0a8c263cb
           git -C layers/meta-webkit checkout 1475475a130f43150042312fff8a98f0a8c263cb
 
-      - name: Restore sstate + downloads cache
+      - name: Restore sstate cache
         uses: actions/cache/restore@v4
         with:
-          path: |
-            sstate-cache
-            downloads
+          path: sstate-cache
           key: wpe-${{ inputs.machine }}-${{ github.run_id }}
           restore-keys: |
             wpe-${{ inputs.machine }}-
@@ -107,6 +117,8 @@ jobs:
           BB_NUMBER_THREADS = "4"
           PARALLEL_MAKE = "-j4"
           INHERIT += "rm_work"
+          INHERIT:remove = "create-spdx"
+          BB_GENERATE_MIRROR_TARBALLS = "0"
           BB_HASHSERVE_DB_DIR = "${SSTATE_DIR}"
           EOF
           sed -i "s|^#DL_DIR.*|DL_DIR = \"$GITHUB_WORKSPACE/downloads\"|" conf/local.conf
@@ -123,19 +135,25 @@ jobs:
       - name: Build wpewebkit (resumable; may need several runs)
         id: build
         continue-on-error: true
-        timeout-minutes: 320
+        timeout-minutes: 340
         run: |
           export LANG=en_US.UTF-8
           . layers/oe-core/oe-init-build-env build
-          bitbake wpewebkit
+          bitbake -k wpewebkit
 
-      - name: Save sstate + downloads cache
+      - name: Stop BitBake daemons before cache save
+        if: always()
+        run: |
+          pkill -f 'bitbake-server|bitbake-worker|hashserve' || true
+          sleep 5
+          pkill -9 -f 'bitbake-server|bitbake-worker|hashserve' || true
+          sync
+
+      - name: Save sstate cache
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: |
-            sstate-cache
-            downloads
+          path: sstate-cache
           key: wpe-${{ inputs.machine }}-${{ github.run_id }}
 
       - name: Report outcome
@@ -144,7 +162,7 @@ jobs:
           du -sh sstate-cache downloads 2>/dev/null || true
           find build/tmp/deploy -name 'wpewebkit*.ipk' 2>/dev/null | head
           if [ "${{ steps.build.outcome }}" != "success" ]; then
-            echo "::warning::Build incomplete (timeout or failure). Cache was saved; re-run the workflow to resume from sstate."
+            echo "::warning::Build incomplete (timeout or failure). Check the Save sstate cache step above; re-run the workflow to resume from sstate if it saved."
             exit 1
           fi
 
