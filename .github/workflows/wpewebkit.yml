@@ -38,6 +38,9 @@ name: Build WPE WebKit
 #   - 2026-12-19: nodistro generic build recompiles whole
 #     userland; add Yocto public sstate mirror + hashserve
 #     upstream so unchanged oe-core tasks download prebuilt.
+#     Run #20 then failed in 2s per chunk: BB_HASHSERVE_UPSTREAM
+#     needs the python3 websockets module on the host, which
+#     was not installed. Fix: python3-websockets in apt list.
 
 on:
   workflow_dispatch:
@@ -73,7 +76,7 @@ jobs:
             xz-utils debianutils iputils-ping python3-git \
             python3-jinja2 libegl1 libsdl1.2-dev pylint xterm \
             python3-subunit mesa-common-dev zstd liblz4-tool file \
-            locales libacl1
+            locales libacl1 python3-websockets
           sudo locale-gen en_US.UTF-8
 
       - name: Clone layers (pinned to spike revisions)
