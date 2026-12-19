@@ -13,3 +13,11 @@ PACKAGECONFIG:append = " qtwpe geolocation encryptedmedia"
 # pulls in via mediastream -- removed above -- so declare it here.
 # Without this, CMake configure fails deterministically (run #15).
 DEPENDS:append = " gstreamer1.0-plugins-bad"
+
+# libpas pas_pair is __uint128_t under GCC, which does not exist on
+# 32-bit targets (both qemux86/i686 and qemuarm/armv7): do_compile
+# fails with "unknown type name '__uint128_t'" (run #21). Carry
+# Debian's 32-bit pas_pair fix until upstream lands one
+# (bugs.webkit.org 320568).
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+SRC_URI:append = " file://0001-libpas-fix-pas_pair-on-32-bit.patch"
