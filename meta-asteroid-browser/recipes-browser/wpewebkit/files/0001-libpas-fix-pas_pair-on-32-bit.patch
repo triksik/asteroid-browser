@@ -1,0 +1,46 @@
+Subject: [PATCH] libpas: fix pas_pair on 32-bit targets without __uint128_t
+
+GCC does not provide __uint128_t on 32-bit targets (i686, armv7), so
+wpewebkit 2.54.5 do_compile fails in pas_utils.h with
+"unknown type name '__uint128_t'" (cosmic-surf CI run #21, qemux86).
+pas_pair holds two pointers, so on 32-bit it is a uint64_t with the
+high pointer shifted by 32 instead of 64.
+
+Based on Debian's fix-ftbfs-32bit.patch (Alberto Garcia) for the same
+failure in webkitgtk. Upstream: https://bugs.webkit.org/show_bug.cgi?id=320568
+
+Upstream-Status: Pending
+
+---
+ Source/bmalloc/libpas/src/libpas/pas_utils.h | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/Source/bmalloc/libpas/src/libpas/pas_utils.h b/Source/bmalloc/libpas/src/libpas/pas_utils.h
+--- a/Source/bmalloc/libpas/src/libpas/pas_utils.h
++++ b/Source/bmalloc/libpas/src/libpas/pas_utils.h
+@@ -955,6 +955,25 @@
+     return pair.high;
+ }
+ 
++#elif __SIZEOF_POINTER__ == 4
++
++typedef uint64_t pas_pair;
++
++static inline pas_pair pas_pair_create(uintptr_t low, uintptr_t high)
++{
++    return ((pas_pair)low) | ((pas_pair)(high) << 32);
++}
++
++static inline uintptr_t pas_pair_low(pas_pair pair)
++{
++    return (uintptr_t)pair;
++}
++
++static inline uintptr_t pas_pair_high(pas_pair pair)
++{
++    return (uintptr_t)(pair >> 32);
++}
++
+ #else
+ 
+ typedef __uint128_t pas_pair;
