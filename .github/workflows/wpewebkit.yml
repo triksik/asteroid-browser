@@ -35,6 +35,9 @@ name: Build WPE WebKit
 #     6346/6421 (99%) then runner shutdown SIGTERM during
 #     qtbase do_install_ptest_base; checkpoint skipped. Fix:
 #     three 105 min chunks + DISTRO_FEATURES:remove ptest.
+#   - 2026-12-19: nodistro generic build recompiles whole
+#     userland; add Yocto public sstate mirror + hashserve
+#     upstream so unchanged oe-core tasks download prebuilt.
 
 on:
   workflow_dispatch:
@@ -44,10 +47,6 @@ on:
         type: choice
         options: [qemuarm, qemux86]
         default: qemuarm
-
-concurrency:
-  group: wpewebkit-engine
-  cancel-in-progress: false
 
 jobs:
   wpewebkit:
@@ -136,6 +135,8 @@ jobs:
           INHERIT:remove = "create-spdx"
           BB_GENERATE_MIRROR_TARBALLS = "0"
           BB_HASHSERVE_DB_DIR = "${SSTATE_DIR}"
+          BB_HASHSERVE_UPSTREAM = "wss://hashserv.yoctoproject.org/ws"
+          SSTATE_MIRRORS ?= "file://.* http://sstate.yoctoproject.org/all/PATH;downloadfilename=PATH"
           EOF
           sed -i "s|^#DL_DIR.*|DL_DIR = \"$GITHUB_WORKSPACE/downloads\"|" conf/local.conf
           sed -i "s|^#SSTATE_DIR.*|SSTATE_DIR = \"$GITHUB_WORKSPACE/sstate-cache\"|" conf/local.conf
